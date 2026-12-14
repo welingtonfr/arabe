@@ -1,0 +1,21 @@
+services:
+  db:
+    image: docker.io/library/postgres:17-alpine
+    container_name: arabe-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: arabe
+      POSTGRES_PASSWORD: arabe
+      POSTGRES_DB: arabe
+    ports:
+      - "5432:5432"
+    volumes:
+      - arabe-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arabe -d arabe"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  arabe-db-data:

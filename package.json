@@ -1,0 +1,40 @@
+{
+  "name": "arabe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/bot.ts",
+    "start": "tsx --env-file=.env src/bot.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "arch": "depcruise src --config .dependency-cruiser.cjs",
+    "db:generate": "node --env-file=.env node_modules/drizzle-kit/bin.cjs generate",
+    "db:migrate": "node --env-file=.env node_modules/drizzle-kit/bin.cjs migrate",
+    "db:up": "podman compose up -d db",
+    "db:down": "podman compose down",
+    "db:seed": "tsx --env-file=.env seed/natal-26.ts",
+    "db:give-cards": "tsx --env-file=.env seed/give-cards.ts"
+  },
+  "pnpm": { "onlyBuiltDependencies": ["esbuild", "sharp"] },
+  "dependencies": {
+    "discord.js": "^14.16.0",
+    "drizzle-orm": "^0.36.0",
+    "pg": "^8.13.0",
+    "sharp": "^0.33.5",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.10",
+    "dependency-cruiser": "^16.8.0",
+    "drizzle-kit": "^0.28.0",
+    "eslint": "^9.14.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.14.0",
+    "vitest": "^2.1.0"
+  }
+}
