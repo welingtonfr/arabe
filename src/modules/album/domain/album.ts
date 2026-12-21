@@ -1,8 +1,11 @@
 import type { PageSide } from "./page-layout.js";
 import type { RewardGrant } from "./reward.js";
 
+export type PageKind = "cards" | "signatures";
+
 export interface AlbumPage {
   number: number;
+  kind: PageKind;
   side: PageSide;
   backgroundPath: string;
 }

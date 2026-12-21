@@ -64,9 +64,10 @@ export class GetAlbumView {
       if (!album) throw new DomainError("ALBUM_NOT_FOUND");
       const cards = await ctx.catalog.listCards(albumId);
       const collection = await ctx.collections.get(memberId);
-      return { album, cards, collection };
+      const signatures = await ctx.signatures.list(memberId, albumId);
+      return { album, cards, collection, signatures };
     });
-    const model = buildPageModel(data.album, pageNumber, data.cards, data.collection);
+    const model = buildPageModel(data.album, pageNumber, data.cards, data.collection, data.signatures);
     return {
       image: await this.renderer.render(model),
       progress: progressOf(data.album, data.cards, data.collection),

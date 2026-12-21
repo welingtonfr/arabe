@@ -6,7 +6,7 @@ const rarityOf = (n: number): Rarity => (n === 16 ? "epic" : n >= 13 ? "rare" : 
 export const album: Album = {
   id: "natal-26",
   name: "Fehgurinhas Natal 26",
-  pages: [{ number: 1, side: "right", backgroundPath: "bg.png" }],
+  pages: [{ number: 1, kind: "cards", side: "right", backgroundPath: "bg.png" }],
   milestones: [{ id: "complete", percent: 100, reward: { kind: "none" } }],
 };
 

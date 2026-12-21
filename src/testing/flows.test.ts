@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AcceptTrade, ProposeTrade, ExpireTrades, DeclineTrade } from "../modules/album/index.js";
+import { AcceptTrade, ProposeTrade, ExpireTrades, DeclineTrade, SignAlbumAsStaff, RequestMemberSignature, AnswerSignatureRequest, RemoveSignature } from "../modules/album/index.js";
 import { Purchase, ExpireRoles, type RoleGranter, type ShopItem } from "../modules/shop/index.js";
 import { EarnFromMessage } from "../modules/economy/index.js";
 import { InMemoryEventBus, MemberId, type DomainEvent, type Clock, type IdGenerator } from "../shared/index.js";
@@ -145,5 +145,83 @@ describe("troca", () => {
     const t = trades();
     const trade = await t.propose.run({ proposerId: A, targetId: B, offeredCardId: "card-1", requestedCardId: "card-2" });
     expect((await t.decline.run(trade.id, B)).status).toBe("declined");
+  });
+});
+
+describe("assinaturas", () => {
+  const owner = A;
+  const completeAlbum = () => cards.forEach((card) => db.giveCards(owner, card.id, 1));
+  beforeEach(completeAlbum);
+  const signAsStaff = (staffId: string, hasRubric = true) =>
+    new SignAlbumAsStaff(db, clock, ids, () => hasRubric).run({
+      albumId: "natal-26",
+      memberId: owner,
+      signerId: staffId,
+      signerName: `Staff ${staffId}`,
+      signerRole: "Moderador",
+    });
+  const request = (signerId: string) =>
+    new RequestMemberSignature(db, clock, ids).run({ albumId: "natal-26", memberId: owner, signerId, signerName: `Amigo ${signerId}` });
+  const answers = () => new AnswerSignatureRequest(db, clock);
+  const listed = () => db.run((ctx) => ctx.signatures.list(owner, "natal-26"));
+
+  it("staff assina na hora e exige rubrica cadastrada", async () => {
+    await signAsStaff("s2");
+    nowMs += 1000;
+    await signAsStaff("s1");
+    expect((await listed()).map((s) => s.signerId)).toEqual(["s2", "s1"]);
+    await expect(signAsStaff("s1")).rejects.toThrow("ALREADY_SIGNED");
+    await expect(signAsStaff("s9", false)).rejects.toThrow("RUBRIC_MISSING");
+  });
+
+  it("membro pede, dono aceita e a assinatura passa a valer", async () => {
+    const pending = await request("m1");
+    expect(pending.status).toBe("pending");
+    await expect(request("m1")).rejects.toThrow("SIGNATURE_PENDING");
+    await expect(answers().accept(pending.id, "intruso")).rejects.toThrow("NOT_ALBUM_OWNER");
+    const accepted = await answers().accept(pending.id, owner);
+    expect(accepted.status).toBe("accepted");
+    await expect(request("m1")).rejects.toThrow("ALREADY_SIGNED");
+  });
+
+  it("dono recusa e o pedido some, liberando novo pedido", async () => {
+    const pending = await request("m1");
+    await answers().decline(pending.id, owner);
+    expect(await listed()).toHaveLength(0);
+    await expect(request("m1")).resolves.toMatchObject({ status: "pending" });
+  });
+
+  it("dono e staff removem; terceiros não", async () => {
+    const remove = new RemoveSignature(db);
+    await signAsStaff("s1");
+    const base = { albumId: "natal-26", memberId: owner, signerId: "s1" };
+    await expect(remove.run({ ...base, actorId: "intruso", actorIsStaff: false })).rejects.toThrow("NOT_ALBUM_OWNER");
+    await remove.run({ ...base, actorId: owner, actorIsStaff: false });
+    expect(await listed()).toHaveLength(0);
+    await signAsStaff("s1");
+    await remove.run({ ...base, actorId: "mod", actorIsStaff: true });
+    expect(await listed()).toHaveLength(0);
+    await expect(remove.run({ ...base, actorId: owner, actorIsStaff: false })).rejects.toThrow("SIGNATURE_NOT_FOUND");
+  });
+});
+
+describe("assinaturas exigem álbum completo", () => {
+  const staff = () =>
+    new SignAlbumAsStaff(db, clock, ids, () => true).run({ albumId: "natal-26", memberId: A, signerId: "s1", signerName: "Staff", signerRole: "Moderador" });
+  const member = () =>
+    new RequestMemberSignature(db, clock, ids).run({ albumId: "natal-26", memberId: A, signerId: "m1", signerName: "Amigo" });
+
+  it("recusa staff e membro enquanto falta carta", async () => {
+    cards.slice(0, 15).forEach((card) => db.giveCards(A, card.id, 1));
+    await expect(staff()).rejects.toThrow("ALBUM_NOT_COMPLETE");
+    await expect(member()).rejects.toThrow("ALBUM_NOT_COMPLETE");
+  });
+
+  it("libera as duas quando a última carta chega", async () => {
+    cards.slice(0, 15).forEach((card) => db.giveCards(A, card.id, 1));
+    await expect(member()).rejects.toThrow("ALBUM_NOT_COMPLETE");
+    db.giveCards(A, "card-16", 1);
+    await expect(member()).resolves.toMatchObject({ status: "pending" });
+    await expect(staff()).resolves.toMatchObject({ status: "accepted" });
   });
 });

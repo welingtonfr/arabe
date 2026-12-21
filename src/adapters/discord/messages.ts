@@ -15,6 +15,15 @@ const MESSAGES: Record<string, string> = {
   NOT_TRADE_PARTICIPANT: "Você não participa dessa troca.",
   ALBUM_NOT_FOUND: "Álbum não encontrado.",
   PAGE_NOT_FOUND: "Essa página não existe.",
+  SIGN_OWN_ALBUM: "Você não pode assinar o seu próprio álbum.",
+  ALREADY_SIGNED: "Você já assinou esse álbum.",
+  ALBUM_NOT_COMPLETE: "Esse álbum ainda não está completo. As assinaturas só abrem depois que o dono tiver todas as cartas.",
+  SIGNATURE_PENDING: "Você já tem um pedido de assinatura esperando resposta nesse álbum.",
+  SIGNATURE_AREA_FULL: "Essa área da página de assinaturas está cheia.",
+  SIGNATURE_NOT_FOUND: "Essa assinatura não existe.",
+  SIGNATURE_NOT_PENDING: "Esse pedido de assinatura já foi respondido.",
+  NOT_ALBUM_OWNER: "Só o dono do álbum pode fazer isso.",
+  RUBRIC_MISSING: "Sua rubrica ainda não foi cadastrada. Peça para colocarem o PNG dela em assets/assinaturas.",
   INVALID_AMOUNT: "Quantidade inválida.",
 };
 

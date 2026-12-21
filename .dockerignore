@@ -1,0 +1,10 @@
+*
+!package.json
+!pnpm-lock.yaml
+!tsconfig.json
+!drizzle.config.ts
+!src
+!seed
+!db
+!assets
+**/*.test.ts

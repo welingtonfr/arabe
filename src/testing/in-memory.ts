@@ -1,5 +1,5 @@
 import { DomainError, type MemberId, type UnitOfWork } from "../shared/index.js";
-import type { Album, BoosterDefinition, Card, Trade, TradeCtx } from "../modules/album/index.js";
+import type { Album, BoosterDefinition, Card, Signature, Trade, TradeCtx } from "../modules/album/index.js";
 import type { LedgerEntry, Wallet } from "../modules/economy/index.js";
 import type { RoleGrantRecord, ShopCtx } from "../modules/shop/index.js";
 
@@ -10,6 +10,7 @@ interface State {
   trades: Map<string, Trade>;
   milestones: Set<string>;
   roleGrants: Map<string, RoleGrantRecord>;
+  signatures: Signature[];
 }
 
 export interface Seed {
@@ -26,6 +27,7 @@ export class InMemoryDb implements UnitOfWork<ShopCtx & TradeCtx> {
     trades: new Map(),
     milestones: new Set(),
     roleGrants: new Map(),
+    signatures: [],
   };
 
   constructor(private readonly seed: Seed) {}
@@ -93,6 +95,26 @@ export class InMemoryDb implements UnitOfWork<ShopCtx & TradeCtx> {
           this.state.milestones.add(key);
           return true;
         },
+      },
+      signatures: {
+        insert: async (signature) => {
+          const exists = this.state.signatures.some(
+            (s) => s.albumId === signature.albumId && s.memberId === signature.memberId && s.signerId === signature.signerId,
+          );
+          if (!exists) this.state.signatures.push({ ...signature });
+          return !exists;
+        },
+        getForUpdate: async (id) => this.state.signatures.find((s) => s.id === id) ?? null,
+        save: async (signature) => {
+          this.state.signatures = this.state.signatures.map((s) => (s.id === signature.id ? { ...signature } : s));
+        },
+        remove: async (id) => {
+          this.state.signatures = this.state.signatures.filter((s) => s.id !== id);
+        },
+        findBySigner: async (albumId, memberId, signerId) =>
+          this.state.signatures.find((s) => s.albumId === albumId && s.memberId === memberId && s.signerId === signerId) ?? null,
+        list: async (memberId, albumId) =>
+          this.state.signatures.filter((s) => s.memberId === memberId && s.albumId === albumId),
       },
       trades: {
         insert: async (t) => void this.state.trades.set(t.id, t),

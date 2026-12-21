@@ -3,6 +3,7 @@ import {
   DrizzleCatalogRepository,
   DrizzleCollectionRepository,
   DrizzleMilestoneRepository,
+  DrizzleSignatureRepository,
   DrizzleTradeRepository,
 } from "../../modules/album/infra/drizzle-album.js";
 import type { EconomyCtx } from "../../modules/economy/index.js";
@@ -20,6 +21,7 @@ export const buildAlbumCtx = (db: DbExecutor): AlbumCtx => ({
   catalog: new DrizzleCatalogRepository(db),
   collections: new DrizzleCollectionRepository(db),
   milestones: new DrizzleMilestoneRepository(db),
+  signatures: new DrizzleSignatureRepository(db),
 });
 
 export const buildTradeCtx = (db: DbExecutor): TradeCtx => ({

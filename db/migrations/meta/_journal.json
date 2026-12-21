@@ -8,6 +8,34 @@
       "when": 1797288392761,
       "tag": "0000_late_smasher",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797815581511,
+      "tag": "0001_glamorous_lily_hollister",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797816314809,
+      "tag": "0002_elite_baron_strucker",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797816602632,
+      "tag": "0003_blue_junta",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797816606724,
+      "tag": "0004_plain_groot",
+      "breakpoints": true
     }
   ]
 }

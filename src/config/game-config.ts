@@ -7,8 +7,8 @@ export const gameConfig = {
     wordRules: { minLengthExclusive: 3 },
   },
   shop: {
-    boosterPrice: 0,
-    xpRolePrice: 0,
+    boosterPrice: 50,
+    xpRolePrice: 100,
     xpRoleDurationMs: 24 * 60 * 60 * 1000,
   },
   trade: { fee: 0, expiresInMs: 5 * 60 * 1000 },

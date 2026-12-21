@@ -20,7 +20,7 @@ const noComments = {
 };
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "plan"] },
+  { ignores: ["dist", "node_modules", "plan", "web"] },
   ...tseslint.configs.recommended,
   {
     files: ["**/*.{ts,mjs,cjs,js}"],

@@ -13,6 +13,7 @@ const model = (cardSlots: number[]): PageRenderModel => ({
   albumName: "Natal 26",
   pageNumber: 1,
   backgroundPath: "natal-26/paginas/01.png",
+  signatures: [],
   slots: Array.from({ length: 16 }, (_, index) => ({
     rect: slotRectInSpread("right", index),
     cardImagePath: cardSlots.includes(index) ? `natal-26/cartas/${String(index + 1).padStart(2, "0")}.png` : null,

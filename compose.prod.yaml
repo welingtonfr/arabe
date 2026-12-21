@@ -1,0 +1,14 @@
+name: fehgurinhas
+
+services:
+  bot:
+    image: registry.welingtondev.com/arabe/bot:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    networks:
+      - applications
+
+networks:
+  applications:
+    external: true

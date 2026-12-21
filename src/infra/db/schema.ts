@@ -46,6 +46,7 @@ export const albumPages = pgTable(
   {
     albumId: text("album_id").notNull().references(() => albums.id),
     number: integer("number").notNull(),
+    kind: text("kind").notNull().$type<"cards" | "signatures">().default("cards"),
     side: text("side").notNull().$type<"left" | "right">(),
     backgroundPath: text("background_path").notNull(),
   },
@@ -127,4 +128,29 @@ export const temporaryRoleGrants = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.memberId, t.roleId] }), index("role_grants_expires_idx").on(t.expiresAt)],
+);
+
+export const memberProfiles = pgTable("member_profiles", {
+  memberId: text("member_id").primaryKey(),
+  username: text("username").notNull(),
+  displayName: text("display_name").notNull(),
+  avatarUrl: text("avatar_url"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+});
+
+export const signatures = pgTable(
+  "signatures",
+  {
+    id: text("id").primaryKey(),
+    albumId: text("album_id").notNull().references(() => albums.id),
+    memberId: text("member_id").notNull(),
+    signerId: text("signer_id").notNull(),
+    signerName: text("signer_name").notNull(),
+    signerRole: text("signer_role"),
+    kind: text("kind").notNull().$type<"staff" | "member">(),
+    status: text("status").notNull().$type<"pending" | "accepted">(),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("signatures_album_member_signer_idx").on(t.albumId, t.memberId, t.signerId)],
 );

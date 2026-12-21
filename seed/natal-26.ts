@@ -33,7 +33,10 @@ await db.transaction(async (tx) => {
 
   await tx
     .insert(albumPages)
-    .values({ albumId: ALBUM_ID, number: 1, side: "right", backgroundPath: "natal-26/paginas/01.png" })
+    .values([
+      { albumId: ALBUM_ID, number: 1, kind: "cards", side: "right", backgroundPath: "natal-26/paginas/01.png" },
+      { albumId: ALBUM_ID, number: 2, kind: "signatures", side: "left", backgroundPath: "natal-26/paginas/02.png" },
+    ])
     .onConflictDoNothing();
 
   await tx

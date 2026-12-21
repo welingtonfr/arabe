@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #2a0f0d;
+  --color-red: #b02a2b;
+  --color-red-deep: #7d1618;
+  --color-ice: #dce4ee;
+  --color-snow: #f4f7fb;
+  --color-slot: #6e757c;
+  --color-pine: #3f7a1a;
+  --color-cream: #fff3d6;
+  --font-display: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
+  --font-hand: var(--font-caveat), cursive;
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-ice);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-pine);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-fill {
+    animation: grow-bar 700ms ease-out both;
+    transform-origin: left;
+  }
+  @keyframes grow-bar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}

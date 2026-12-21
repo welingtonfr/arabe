@@ -31,3 +31,38 @@ export function slotRectInSpread(side: PageSide, slotIndex: number): SlotRect {
   if (!r) throw new RangeError(`slot inválido: ${slotIndex}`);
   return { ...r, x: r.x + (side === "right" ? PAGE_WIDTH : 0) };
 }
+
+export const SIGNATURE_COLUMNS = 3;
+
+export type SignatureArea = "staff" | "member";
+
+interface AreaLayout {
+  firstY: number;
+  stepY: number;
+  rubricHeight: number;
+  labelHeight: number;
+}
+
+const SIGNATURE_CELL_WIDTH = 320;
+const SIGNATURE_STEP_X = 340;
+const SIGNATURE_FIRST_X = 100;
+
+export const SIGNATURE_AREAS: Record<SignatureArea, AreaLayout> = {
+  staff: { firstY: 230, stepY: 190, rubricHeight: 112, labelHeight: 56 },
+  member: { firstY: 910, stepY: 140, rubricHeight: 84, labelHeight: 0 },
+};
+
+export interface SignatureCell {
+  rubric: SlotRect;
+  label: SlotRect;
+}
+
+export function signatureCellInSpread(side: PageSide, area: SignatureArea, index: number): SignatureCell {
+  const layout = SIGNATURE_AREAS[area];
+  const x = SIGNATURE_FIRST_X + (index % SIGNATURE_COLUMNS) * SIGNATURE_STEP_X + (side === "right" ? PAGE_WIDTH : 0);
+  const y = layout.firstY + Math.floor(index / SIGNATURE_COLUMNS) * layout.stepY;
+  return {
+    rubric: { x, y, width: SIGNATURE_CELL_WIDTH, height: layout.rubricHeight },
+    label: { x, y: y + layout.rubricHeight + 6, width: SIGNATURE_CELL_WIDTH, height: layout.labelHeight },
+  };
+}

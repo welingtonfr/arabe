@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AcceptTrade, ProposeTrade } from "../../modules/album/index.js";
+import { AcceptTrade, AnswerSignatureRequest, ProposeTrade, RemoveSignature, RequestMemberSignature, SignAlbumAsStaff } from "../../modules/album/index.js";
 import { Purchase, type ShopItem } from "../../modules/shop/index.js";
 import { InMemoryEventBus, MemberId, mathRandom, systemClock, uuidGenerator } from "../../shared/index.js";
 import { connect, type DatabaseHandle } from "./client.js";
-import { buildShopCtx, buildTradeCtx } from "./contexts.js";
-import { memberCards, wallets, ledgerEntries, temporaryRoleGrants, trades } from "./schema.js";
+import { buildAlbumCtx, buildShopCtx, buildTradeCtx } from "./contexts.js";
+import { memberCards, wallets, ledgerEntries, signatures, temporaryRoleGrants, trades } from "./schema.js";
 import { DrizzleUnitOfWork } from "./unit-of-work.js";
 import { inArray, eq } from "drizzle-orm";
 
@@ -29,6 +29,7 @@ suite("postgres", () => {
 
   afterAll(async () => {
     await handle.db.delete(trades).where(inArray(trades.proposerId, members));
+    await handle.db.delete(signatures).where(inArray(signatures.memberId, members));
     await handle.db.delete(memberCards).where(inArray(memberCards.memberId, members));
     await handle.db.delete(temporaryRoleGrants).where(inArray(temporaryRoleGrants.memberId, members));
     await handle.db.delete(ledgerEntries).where(inArray(ledgerEntries.memberId, members));
@@ -63,6 +64,7 @@ suite("postgres", () => {
   });
 
   it("troca atômica de cartas repetidas", async () => {
+    await handle.db.delete(memberCards).where(inArray(memberCards.memberId, members));
     await handle.db.insert(memberCards).values([
       { memberId: buyer, cardId: "natal-26-01", quantity: 2 },
       { memberId: other, cardId: "natal-26-02", quantity: 2 },
@@ -82,5 +84,33 @@ suite("postgres", () => {
     expect(await qty(buyer, "natal-26-02")).toBe(1);
     expect(await qty(other, "natal-26-01")).toBe(1);
     expect(await qty(other, "natal-26-02")).toBe(1);
+  });
+
+  it("assinaturas: staff direta, membro com aprovação e remoção", async () => {
+    const uow = new DrizzleUnitOfWork(handle.db, buildAlbumCtx);
+    const album = "natal-26";
+    await handle.db.delete(memberCards).where(eq(memberCards.memberId, buyer));
+    const allCards = Array.from({ length: 16 }, (_, i) => ({ memberId: buyer, cardId: `natal-26-${String(i + 1).padStart(2, "0")}`, quantity: 1 }));
+    await handle.db.insert(memberCards).values(allCards.slice(0, 15));
+    await expect(
+      new RequestMemberSignature(uow, systemClock, uuidGenerator).run({ albumId: album, memberId: buyer, signerId: "it-friend", signerName: "Amigo" }),
+    ).rejects.toThrow("ALBUM_NOT_COMPLETE");
+    await handle.db.insert(memberCards).values(allCards.slice(15));
+    const staff = await new SignAlbumAsStaff(uow, systemClock, uuidGenerator, () => true).run({
+      albumId: album, memberId: buyer, signerId: other, signerName: "Staff", signerRole: "Moderador",
+    });
+    expect(staff.status).toBe("accepted");
+    const pending = await new RequestMemberSignature(uow, systemClock, uuidGenerator).run({
+      albumId: album, memberId: buyer, signerId: "it-friend", signerName: "Amigo",
+    });
+    expect(pending.status).toBe("pending");
+    await expect(
+      new RequestMemberSignature(uow, systemClock, uuidGenerator).run({ albumId: album, memberId: buyer, signerId: "it-friend", signerName: "Amigo" }),
+    ).rejects.toThrow("SIGNATURE_PENDING");
+    await new AnswerSignatureRequest(uow, systemClock).accept(pending.id, buyer);
+    const listed = await uow.run((ctx) => ctx.signatures.list(buyer, album));
+    expect(listed.map((s) => [s.signerId, s.status])).toEqual([[other, "accepted"], ["it-friend", "accepted"]]);
+    await new RemoveSignature(uow).run({ albumId: album, memberId: buyer, signerId: "it-friend", actorId: buyer, actorIsStaff: false });
+    expect(await uow.run((ctx) => ctx.signatures.list(buyer, album))).toHaveLength(1);
   });
 });

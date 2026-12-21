@@ -1,16 +1,18 @@
 import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { DomainError } from "../../../shared/index.js";
 import type { DbExecutor } from "../../../infra/db/client.js";
-import { albumMilestones, albumPages, albums, boosters, cards, memberCards, trades } from "../../../infra/db/schema.js";
+import { albumMilestones, albumPages, signatures, albums, boosters, cards, memberCards, trades } from "../../../infra/db/schema.js";
 import type { MemberId } from "../../../shared/index.js";
 import type { Album, BoosterDefinition, Milestone } from "../domain/album.js";
 import type { Card } from "../domain/card.js";
 import type { Collection } from "../domain/collection.js";
+import type { Signature } from "../domain/signature.js";
 import type { Trade } from "../domain/trade.js";
 import type {
   CatalogRepository,
   CollectionRepository,
   MilestoneRepository,
+  SignatureRepository,
   TradeRepository,
 } from "../application/ports.js";
 
@@ -49,7 +51,12 @@ export class DrizzleCatalogRepository implements CatalogRepository {
       .from(albumPages)
       .where(eq(albumPages.albumId, row.id))
       .orderBy(asc(albumPages.number));
-    return { id: row.id, name: row.name, pages, milestones: row.milestones as Milestone[] };
+    return {
+      id: row.id,
+      name: row.name,
+      pages: pages.map(({ number, kind, side, backgroundPath }) => ({ number, kind, side, backgroundPath })),
+      milestones: row.milestones as Milestone[],
+    };
   }
 }
 
@@ -121,5 +128,50 @@ export class DrizzleMilestoneRepository implements MilestoneRepository {
       .onConflictDoNothing()
       .returning({ id: albumMilestones.milestoneId });
     return inserted.length > 0;
+  }
+}
+
+export class DrizzleSignatureRepository implements SignatureRepository {
+  constructor(private readonly db: DbExecutor) {}
+
+  async insert(signature: Signature): Promise<boolean> {
+    const inserted = await this.db
+      .insert(signatures)
+      .values(signature)
+      .onConflictDoNothing()
+      .returning({ id: signatures.id });
+    return inserted.length > 0;
+  }
+
+  async getForUpdate(signatureId: string): Promise<Signature | null> {
+    const [row] = await this.db.select().from(signatures).where(eq(signatures.id, signatureId)).for("update");
+    return row ?? null;
+  }
+
+  async save(signature: Signature): Promise<void> {
+    await this.db
+      .update(signatures)
+      .set({ status: signature.status, signedAt: signature.signedAt })
+      .where(eq(signatures.id, signature.id));
+  }
+
+  async remove(signatureId: string): Promise<void> {
+    await this.db.delete(signatures).where(eq(signatures.id, signatureId));
+  }
+
+  async findBySigner(albumId: string, memberId: string, signerId: string): Promise<Signature | null> {
+    const [row] = await this.db
+      .select()
+      .from(signatures)
+      .where(and(eq(signatures.albumId, albumId), eq(signatures.memberId, memberId), eq(signatures.signerId, signerId)));
+    return row ?? null;
+  }
+
+  async list(memberId: string, albumId: string): Promise<Signature[]> {
+    return this.db
+      .select()
+      .from(signatures)
+      .where(and(eq(signatures.memberId, memberId), eq(signatures.albumId, albumId)))
+      .orderBy(asc(signatures.requestedAt));
   }
 }
